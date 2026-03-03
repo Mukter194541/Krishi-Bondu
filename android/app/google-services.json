@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "141848651631",
+    "project_id": "krishi-bondu",
+    "storage_bucket": "krishi-bondu.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:141848651631:android:52b6832d206b8e63e46a9a",
+        "android_client_info": {
+          "package_name": "com.example.krishi_bondu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAbWNr5ZfzWGfScYSs4DsBUH_TKRy0E6NM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
