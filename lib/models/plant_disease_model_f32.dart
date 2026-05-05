@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart'; // compute()
@@ -41,7 +40,7 @@ Float32List _preprocessBytesToF32(_PreprocessArgs args) {
         input[idx++] = p.g / 255.0;
         input[idx++] = p.b / 255.0;
       } else {
-        // ✅ working app-এর মতো: 0..255 float
+        // ✅ Raw 0..255 float — EfficientNet preprocessing is inside the model
         input[idx++] = p.r.toDouble();
         input[idx++] = p.g.toDouble();
         input[idx++] = p.b.toDouble();
@@ -58,14 +57,15 @@ class PlantDiseaseModelF32 {
   static const String _labelsPath = 'assets/models/labels.txt';
 
   static const int _inputSize = 224;
-  static const int _numClasses = 20;
+
+  // ✅ FIXED: was 20, new model outputs [1, 21]
+  static const int _numClasses = 21;
 
   Interpreter? _interpreter;
   List<String> _labels = [];
   bool _isLoaded = false;
 
-  /// ✅ IMPORTANT: আপনার working app অনুযায়ী default false
-  /// false => 0..255 float
+  /// false => 0..255 float (correct for this model)
   /// true  => 0..1 float
   final bool normalize01;
 
@@ -110,15 +110,18 @@ class PlantDiseaseModelF32 {
       _PreprocessArgs(imageBytes, normalize01),
     );
 
-    final output = List.filled(_numClasses, 0.0).reshape([1, _numClasses]);
+    final output =
+    List.filled(_numClasses, 0.0).reshape([1, _numClasses]);
 
     _interpreter!.run(
       input.reshape([1, _inputSize, _inputSize, 3]),
       output,
     );
 
-    final scores = (output[0] as List).cast<double>();
-    final probs = _softmax(scores);
+    // ✅ FIXED: Model already outputs Float32 probabilities (softmax is baked
+    //    into the EfficientNet graph). Do NOT apply softmax again — it would
+    //    distort the confidence values.
+    final probs = (output[0] as List).cast<double>();
 
     int maxIdx = 0;
     double maxProb = probs[0];
@@ -134,17 +137,16 @@ class PlantDiseaseModelF32 {
     final predictedLabel =
     (maxIdx < safeLabels.length) ? safeLabels[maxIdx] : 'Unknown';
 
-    // Top-3 (debug/optional)
+    // Top-3 (debug / optional)
     final indices = List<int>.generate(probs.length, (i) => i)
       ..sort((a, b) => probs[b].compareTo(probs[a]));
 
     final topResults = <Map<String, dynamic>>[];
-    for (int i = 0; i < 3; i++) {
+    for (int i = 0; i < 3 && i < indices.length; i++) {
       final idx = indices[i];
       topResults.add({
         'label': (idx < safeLabels.length) ? safeLabels[idx] : 'Class $idx',
         'confidence': probs[idx],
-        'rawScore': scores[idx],
       });
     }
 
@@ -152,7 +154,6 @@ class PlantDiseaseModelF32 {
       'predictedLabel': predictedLabel,
       'confidence': maxProb,
       'topResults': topResults,
-      'rawScores': scores,
       'probabilities': probs,
     };
   }
@@ -164,13 +165,6 @@ class PlantDiseaseModelF32 {
     final label = (r['predictedLabel'] ?? 'Unknown').toString();
     final conf = (r['confidence'] as num?)?.toDouble() ?? 0.0;
     return (label: label, confidence: conf);
-  }
-
-  List<double> _softmax(List<double> logits) {
-    final maxLogit = logits.reduce((a, b) => a > b ? a : b);
-    final exps = logits.map((x) => math.exp(x - maxLogit)).toList();
-    final sum = exps.reduce((a, b) => a + b);
-    return exps.map((v) => v / sum).toList();
   }
 
   void dispose() {

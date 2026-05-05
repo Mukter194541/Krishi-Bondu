@@ -30,7 +30,7 @@ class _AppShellState extends State<AppShell> {
         currentIndex: index,
         onTap: (i) => setState(() => index = i),
         type: BottomNavigationBarType.fixed,
-        selectedItemColor: const Color(0xFF00C853),
+        selectedItemColor: const Color(0xFF4A7A54),
         unselectedItemColor: Colors.black45,
         items: const [
           BottomNavigationBarItem(

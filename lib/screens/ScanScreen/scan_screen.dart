@@ -1,7 +1,7 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../models//plant_disease_model_f32.dart';
+import '../../models/plant_disease_model_f32.dart';
 import '../Drawer/help_support_screen.dart';
 import 'diagnosis_result_screen.dart';
 import '../../services/scan_history_service.dart';
@@ -17,7 +17,7 @@ class ScanScreen extends StatefulWidget {
 class _ScanScreenState extends State<ScanScreen> {
   final _picker = ImagePicker();
 
-  // ✅ model works now (0..255 float as we fixed)
+  // ✅ normalize01: false => raw 0..255 float (correct for this model)
   final _model = PlantDiseaseModelF32(normalize01: false);
 
   Uint8List? _imageBytes;
@@ -78,6 +78,36 @@ class _ScanScreenState extends State<ScanScreen> {
     try {
       final result = await _model.predictSimple(_imageBytes!);
 
+      // ✅ FIXED: Reject non-leaf images
+      if (result.label == 'not__plant') {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'No plant is detected.Please upload a clear image of a rice, potato, or tomato leaf.',
+              ),
+              duration: Duration(seconds: 3),
+            ),
+          );
+        }
+        return; // Do NOT save history or navigate
+      }
+
+      // ✅ FIXED: Reject low-confidence predictions
+      if (result.confidence < 0.40) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'The model is not confident. Please retake the photo in good light.',
+              ),
+              duration: Duration(seconds: 3),
+            ),
+          );
+        }
+        return; // Do NOT save history or navigate
+      }
+
       // ✅ Save history BEFORE navigation
       final content = diseaseDB[result.label];
 
@@ -112,7 +142,6 @@ class _ScanScreenState extends State<ScanScreen> {
         crop: crop,
       );
 
-      // optional: state store
       if (!mounted) return;
       setState(() {
         _label = result.label;
@@ -146,13 +175,11 @@ class _ScanScreenState extends State<ScanScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F7F5),
 
-      // ✅ Like screenshot: back arrow + title center + ? icon
       appBar: AppBar(
         backgroundColor: const Color(0xFFF5F7F5),
         elevation: 0,
         scrolledUnderElevation: 0,
         surfaceTintColor: Colors.transparent,
-
         centerTitle: true,
         title: const Text(
           "Scanner",
@@ -183,11 +210,12 @@ class _ScanScreenState extends State<ScanScreen> {
               const SizedBox(height: 10),
               Text(
                 "Snap a photo or upload an image of the affected leaf. Our ML model will analyze it instantly.",
-                style: TextStyle(fontSize: 15, color: Colors.black.withOpacity(0.6)),
+                style: TextStyle(
+                    fontSize: 15, color: Colors.black.withOpacity(0.6)),
               ),
               const SizedBox(height: 18),
 
-              // ✅ Upload dashed-like box (using dotted border effect via normal border + soft bg)
+              // Upload box
               GestureDetector(
                 onTap: disabled ? null : () => _pick(ImageSource.gallery),
                 child: Container(
@@ -219,13 +247,15 @@ class _ScanScreenState extends State<ScanScreen> {
                       const SizedBox(height: 14),
                       const Text(
                         "Upload Leaf Photo",
-                        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.w900),
                       ),
                       const SizedBox(height: 6),
                       Text(
                         "Tap here to capture or select an\nimage from your gallery.",
                         textAlign: TextAlign.center,
-                        style: TextStyle(color: Colors.black.withOpacity(0.6)),
+                        style:
+                        TextStyle(color: Colors.black.withOpacity(0.6)),
                       ),
 
                       if (_imageBytes != null) ...[
@@ -255,14 +285,15 @@ class _ScanScreenState extends State<ScanScreen> {
 
               const SizedBox(height: 18),
 
-              // ✅ Camera/Gallery cards like screenshot
+              // Camera / Gallery cards
               Row(
                 children: [
                   Expanded(
                     child: _ActionCard(
                       icon: Icons.camera_alt,
                       title: "Camera",
-                      onTap: disabled ? null : () => _pick(ImageSource.camera),
+                      onTap:
+                      disabled ? null : () => _pick(ImageSource.camera),
                       iconColor: const Color(0xFF00C853),
                     ),
                   ),
@@ -271,7 +302,8 @@ class _ScanScreenState extends State<ScanScreen> {
                     child: _ActionCard(
                       icon: Icons.photo_library_rounded,
                       title: "Gallery",
-                      onTap: disabled ? null : () => _pick(ImageSource.gallery),
+                      onTap:
+                      disabled ? null : () => _pick(ImageSource.gallery),
                       iconColor: const Color(0xFF2F6BFF),
                     ),
                   ),
@@ -282,26 +314,28 @@ class _ScanScreenState extends State<ScanScreen> {
 
               const Text(
                 "Tips for best results",
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                style:
+                TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 10),
 
               const _TipTile(
                 title: "Good Lighting",
-                subtitle: "Ensure the leaf is well-lit and in focus. Avoid blurry images for better accuracy.",
+                subtitle:
+                "Ensure the leaf is well-lit and in focus. Avoid blurry images for better accuracy.",
                 icon: Icons.wb_sunny_outlined,
               ),
 
               const SizedBox(height: 18),
 
-              // ✅ Big green predict button
+              // Predict button
               SizedBox(
                 width: double.infinity,
                 height: 62,
                 child: ElevatedButton(
                   onPressed: disabled ? null : _predict,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF00E676),
+                    backgroundColor: const Color(0xFF4A7A54),
                     foregroundColor: Colors.black,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
@@ -312,7 +346,8 @@ class _ScanScreenState extends State<ScanScreen> {
                       ? const SizedBox(
                     height: 24,
                     width: 24,
-                    child: CircularProgressIndicator(strokeWidth: 3),
+                    child:
+                    CircularProgressIndicator(strokeWidth: 3),
                   )
                       : const Row(
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -321,7 +356,9 @@ class _ScanScreenState extends State<ScanScreen> {
                       SizedBox(width: 10),
                       Text(
                         "Predict Disease",
-                        style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                        style: TextStyle(
+                            fontSize: 15 ,
+                            fontWeight: FontWeight.w900),
                       ),
                     ],
                   ),
@@ -375,7 +412,8 @@ class _ActionCard extends StatelessWidget {
               child: Icon(icon, color: iconColor),
             ),
             const SizedBox(height: 8),
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+            Text(title,
+                style: const TextStyle(fontWeight: FontWeight.w900)),
           ],
         ),
       ),
@@ -419,11 +457,13 @@ class _TipTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
+                Text(title,
+                    style: const TextStyle(fontWeight: FontWeight.w900)),
                 const SizedBox(height: 4),
                 Text(
                   subtitle,
-                  style: TextStyle(color: Colors.black.withOpacity(0.6)),
+                  style:
+                  TextStyle(color: Colors.black.withOpacity(0.6)),
                 ),
               ],
             ),

@@ -1,3 +1,4 @@
+not__plant
 potato___early_blight
 potato___healthy
 potato___late_blight

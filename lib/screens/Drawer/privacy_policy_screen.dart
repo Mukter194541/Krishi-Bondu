@@ -136,7 +136,7 @@ class PrivacyPolicyScreen extends StatelessWidget {
 
           Center(
             child: Text(
-              "Last updated: Oct 28, 2023",
+              "Last updated: 5 May, 2026",
               style: TextStyle(
                 fontSize: 12,
                 color: Colors.black.withOpacity(0.45),
@@ -203,7 +203,7 @@ class _HeaderCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            "At Krishi Bondu, we take your privacy seriously. This policy outlines how we collect, use, and protect your personal information while you use our AI-powered crop disease identification services.",
+            "At Krishi Bondu, we take your privacy seriously. This policy outlines how we collect, use, and protect your personal information while you use our ML-powered crop disease identification services.",
             style: TextStyle(
               fontSize: 13.5,
               height: 1.35,

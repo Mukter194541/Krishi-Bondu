@@ -11,6 +11,28 @@ class HistoryScreen extends StatefulWidget {
 }
 
 class _HistoryScreenState extends State<HistoryScreen> {
+
+
+  Widget _cropIcon(String label) {
+    final l = label.toLowerCase();
+    String emoji;
+
+    if (l.startsWith('potato')) {
+      emoji = '🥔';
+    } else if (l.startsWith('rice')) {
+      emoji = '🌾';
+    } else if (l.startsWith('tomato')) {
+      emoji = '🍅';
+    } else {
+      emoji = '🌿'; // not_plant or unknown
+    }
+
+    return Text(emoji, style: const TextStyle(fontSize: 28));
+  }
+
+
+
+
   String _query = "";
   String _filter = "all"; // all | healthy | diseased
 
@@ -349,11 +371,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   color: const Color(0xFFF1F5F1),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(
-                  Icons.eco_outlined,
-                  size: 26,
-                  color: Color(0xFF2E7D32),
-                ),
+                child: Center(child: _cropIcon(label)),
               ),
               const SizedBox(width: 12),
 
